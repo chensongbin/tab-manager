@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Manager",
+  "version": "0.1.0",
+  "description": "Organize open tabs and reopen saved workspaces from your new tab page.",
+  "permissions": ["tabs", "tabGroups", "storage", "favicon"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Back to Tab Manager",
+    "default_icon": {
+      "16": "icons/tab-manager-16.png",
+      "32": "icons/tab-manager-32.png"
+    }
+  },
+  "commands": {
+    "back-to-tab-manager": {
+      "description": "Back to Tab Manager"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  }
+}

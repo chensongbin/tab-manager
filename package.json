@@ -1,0 +1,32 @@
+{
+  "name": "tab-manager",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Search open and saved tabs, clean up duplicates, and reopen workspaces from Chrome's new tab page.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:review": "node --test tests/review/review.test.mjs",
+    "e2e": "node scripts/run-e2e.mjs",
+    "review": "node scripts/review.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "playwright": "^1.49.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

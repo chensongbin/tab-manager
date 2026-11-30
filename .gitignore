@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+chrome/
+.review/
+release/
+docs/changes/review-*.md
+docs/evidence/
+.DS_Store
+.env
+.env.*
