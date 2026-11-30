@@ -48,7 +48,11 @@ export async function startTestServers(): Promise<TestServer> {
   await Promise.all([listen(3000), listen(5173)]);
   return {
     async close() {
-      await Promise.all(servers.map((s) => new Promise<void>((d) => s.close(() => d()))));
+      await Promise.all(servers.map((server) => new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        // Chrome can keep an unused preconnect open after the last test page closes.
+        server.closeAllConnections();
+      })));
     },
     urlA: 'http://localhost:3000/page?title=%E4%BB%93%E5%BA%93%E9%A6%96%E9%A1%B5',
     urlB: 'http://localhost:5173/doc?title=%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3',
