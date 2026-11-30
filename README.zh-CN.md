@@ -1,8 +1,28 @@
 # Tab Manager
 
-在 Chrome 新标签页搜索当前标签和已保存链接、清理重复页，并重新打开 Workspaces。
+在 Chrome 新标签页找回想看的网页、清掉重复标签、重新打开手头项目需要的一组链接。
 
-[English](README.md)
+[English](README.md) · [安装 Tab Manager](#安装)
+
+## 能帮你做什么
+
+### 标签散在几个窗口？直接搜
+
+输入标题或网址的一部分，同时搜索各窗口的打开标签和 Workspace 里保存的链接。按方向键选中结果，回车就能跳过去。
+
+![输入关键词后同时显示打开的标签和 Workspace 已存链接，按回车切到选中的页面。](docs/demo/search-tabs.gif)
+
+### 同一页开了好几份？一键清理
+
+首页会标出每个网页开了几份，还能一次清理不同窗口里的多余副本。去重会保留至少一份，并保护固定标签、正在播放的标签、Chrome 原生组里的标签和通过 Workspace 打开的标签。
+
+![点击清理重复项后，多余副本消失，保留的标签仍在列表中。](docs/demo/remove-duplicates.gif)
+
+### 下次接着做项目，一次打开整组标签
+
+把项目文档、任务看板和参考资料存到一个 Workspace，在当前窗口或独立窗口一键打开。做完可以关闭这组标签，已保存的链接下次还能继续用。
+
+![打开 Workspace 后，三个已存标签同时出现。关闭 Workspace 后，已存链接仍在。](docs/demo/reopen-workspace.gif)
 
 ## 安装
 
@@ -13,12 +33,7 @@
 
 升级时将新版本解压覆盖到原目录，再在扩展卡片上点「重新加载」。Chrome 通过目录路径识别当前这个未打包扩展及其保存的数据。
 
-## 功能
-
-- **搜标签。** 按标题或 URL 搜索跨窗口打开的标签和 Workspace 已存链接，用方向键和回车跳转。
-- **清理重复页。** 按站点查看标签和清理额外副本。去重保护固定标签、播放页、Workspace 打开的标签和 Chrome 原生组中的标签。
-- **保存一组链接。** 将标签保存到 Workspace，在当前窗口或独立窗口重新打开。关闭 Workspace 后，已保存的列表可以继续使用。
-- **快速返回首页。** 将扩展固定到 Chrome 工具栏，或在 `chrome://extensions/shortcuts` 为 **Back to Tab Manager** 设置快捷键。
+如果还没有 ZIP，可以[从源码构建](#从源码构建)。平时可以把扩展固定到 Chrome 工具栏，或在 `chrome://extensions/shortcuts` 为 **Back to Tab Manager** 设置快捷键。
 
 ## 数据与权限
 

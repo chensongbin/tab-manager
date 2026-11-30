@@ -1,8 +1,28 @@
 # Tab Manager
 
-Search open and saved tabs, clean up duplicates, and reopen workspaces from Chrome's new tab page.
+Find the tab you need, clear the copies you forgot about, and pick up a project from Chrome’s new tab page.
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Install Tab Manager](#install)
+
+## What you can do
+
+### Find a tab without hunting through windows
+
+Type part of a title or URL to search open tabs across Chrome windows and links you’ve saved to Workspaces. Use the arrow keys and Enter to jump to the page.
+
+![Typing a query shows both open tabs and saved Workspace links. Pressing Enter switches to the selected open tab.](docs/demo/search-tabs.gif)
+
+### Close duplicate tabs in one click
+
+See how many copies are open and clear the extras across windows. Cleanup keeps at least one copy and protects pinned tabs, tabs playing audio, tabs in Chrome groups, and tabs opened through a Workspace.
+
+![Close all duplicates removes extra copies, and the remaining tabs stay listed.](docs/demo/remove-duplicates.gif)
+
+### Pick up a project where you left off
+
+Save a project’s docs, tracker, and references in a Workspace. Open the set together in your current window or a separate one. When you’re done, close the Workspace and keep its saved list for next time.
+
+![Opening a Workspace opens its three saved tabs. Closing the Workspace clears the open tabs and keeps the saved links.](docs/demo/reopen-workspace.gif)
 
 ## Install
 
@@ -13,12 +33,7 @@ Search open and saved tabs, clean up duplicates, and reopen workspaces from Chro
 
 To update, extract the new release into the same installation folder and click **Reload** on the extension card. Chrome uses the folder path to identify this unpacked extension and its stored workspaces.
 
-## What you can do
-
-- **Find tabs across windows.** Search open tabs and saved workspace links by title or URL. Use the arrow keys and Enter to jump to a result.
-- **Clear duplicate pages.** Group open tabs by site and clean up extra copies. Deduplication protects pinned tabs, playing tabs, and tabs in workspaces or Chrome tab groups.
-- **Save workspaces.** Keep a named list of links and reopen it in the current window or a separate window. Closing a workspace keeps its saved list.
-- **Return to the dashboard.** Pin the toolbar button or assign **Back to Tab Manager** a shortcut at `chrome://extensions/shortcuts`.
+If there’s no ZIP listed yet, [build from source](#build-from-source). To return to Tab Manager from any Chrome tab, pin the toolbar button or assign **Back to Tab Manager** a shortcut at `chrome://extensions/shortcuts`.
 
 ## Privacy and permissions
 
