@@ -2,7 +2,7 @@
 
 Find the tab you need, clear the copies you forgot about, and pick up a project from Chrome’s new tab page.
 
-[Simplified Chinese](README.zh-CN.md) · [Install Tab Manager](#install)
+[简体中文](README.zh-CN.md) · [Install Tab Manager](#install)
 
 ## What you can do
 
