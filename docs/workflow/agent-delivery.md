@@ -15,7 +15,7 @@
 
 > 接手 `docs/changes/<需求名>.md`，按交接单的「下一棒」执行，完成后把结果写回同一文件。
 
-页面交互也可以用 `npm run review` 采集批注。「生成交接单」会把这一轮写入 `docs/changes/review-*.md`，包含元素定位、复现状态和源构建编号。把生成的文件路径交给实现 Agent，按原编号回填改动和验证结果。 [评审入口](../../README.md#页面交互评审)
+页面交互也可以用 `npm run review` 采集批注。「生成交接单」会把这一轮写入 `docs/changes/review-*.md`，包含元素定位、复现状态和源构建编号。把生成的文件路径交给实现 Agent，按原编号回填改动和验证结果。 [评审入口](../../README.md#interactive-ui-review)
 
 ## 交接单怎么写
 

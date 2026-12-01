@@ -2,7 +2,7 @@
 
 Find the tab you need, clear the copies you forgot about, and pick up a project from Chrome’s new tab page.
 
-[简体中文](README.zh-CN.md) · [Install Tab Manager](#install)
+[Simplified Chinese](README.zh-CN.md) · [Install Tab Manager](#install)
 
 ## What you can do
 
@@ -57,9 +57,9 @@ npm run build
 
 Load the resulting `dist/` folder using the installation steps above. See [Contributing](CONTRIBUTING.md) for tests, CI, and releases.
 
-## 页面交互评审
+## Interactive UI review
 
-Run `npm run review` to preview the extension with demo data and leave in-page feedback. See [the review guide](CONTRIBUTING.md#页面交互评审).
+Run `npm run review` to preview the extension with demo data and leave in-page feedback. See [the review guide](CONTRIBUTING.md#interactive-ui-review).
 
 ## Credits
 

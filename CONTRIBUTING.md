@@ -24,17 +24,17 @@ Build before running tests. Some checks inspect the produced manifest and backgr
 | `src/review/` | In-page review tooling for development |
 | `tests/` | Unit, Chrome E2E, and review workflow tests |
 
-## 页面交互评审
+## Interactive UI review
 
 ```sh
 npm run review
 npm run review -- --empty
 ```
 
-1. 等独立的 Chrome for Testing 窗口显示「已同步」。用 `Review guide` 可以找到示例标签和 Workspace。
-2. 进入「批注模式」，点选控件，填写预期改动并添加批注。用 Esc 返回正常交互。
-3. 生成交接单后，到项目的 `docs/changes/review-*.md` 打开记录。交接单和草稿是本地文件。
-4. 保存源码后，工具会重新构建。编辑中的批注保存或取消后会应用新构建，草稿保存在 `.review/draft.json`。
+1. Wait for the review toolbar in the separate Chrome for Testing window to show that the build is synced. Search for `Review guide` to find sample tabs and workspace links.
+2. Enter annotation mode, select a control, and describe the change you expect. Press Esc to return to normal interaction.
+3. Export the handoff to a local `docs/changes/review-*.md` file.
+4. Saving source files rebuilds the extension. Finish or cancel the current annotation to apply the new build. Drafts are kept in `.review/draft.json`.
 
 ## Releases
 
