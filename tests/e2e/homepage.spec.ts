@@ -28,7 +28,7 @@ test('T01 加载扩展并打开两个窗口,新标签页显示当前标签、Wor
   await expect(page2.getByRole('heading', { name: 'Open Tabs' })).toBeVisible();
   await expect(page2.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
   await expect(page2.locator('.panel-right')).toHaveCSS('border-inline-start-width', '1px');
-  await expect(page2.getByRole('combobox', { name: 'Search tabs and saved links' })).toBeVisible();
+  await expect(page2.getByRole('combobox', { name: 'Search tabs, history, and the web' })).toBeVisible();
   await expect(page2.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page2).toHaveTitle('New Tab');
   expect(await page2.evaluate(() => navigator.language)).toBe('zh-CN');
@@ -133,13 +133,16 @@ test('T04 键盘跨结果组选择和打开，保留点击及中文标题搜索'
 
   const input = page.getByRole('combobox');
   const selected = page.getByRole('option', { selected: true });
+  const openTabs = page.getByRole('group', { name: 'Open Tabs' });
+  const workspaces = page.getByRole('group', { name: 'Workspaces' });
   await input.fill(keyword);
-  await expect(page.getByRole('option')).toHaveCount(3);
+  await expect(openTabs.getByRole('option')).toHaveCount(1);
+  await expect(workspaces.getByRole('option')).toHaveCount(2);
+  await expect(selected).toContainText('Search Google');
+  await input.press('ArrowDown');
   await expect(selected).toContainText(title('当前页'));
   await input.press('ArrowDown');
   await expect(selected).toContainText('T04 项目');
-  await input.press('ArrowDown');
-  await expect(selected).toContainText(title('第二条'));
   await input.press('ArrowDown');
   await expect(selected).toContainText(title('第二条'));
   await input.press('ArrowUp');
@@ -166,13 +169,17 @@ test('T04 键盘跨结果组选择和打开，保留点击及中文标题搜索'
   }), openTab.id)).toEqual({ active: true, windowId: openTab.windowId });
 
   await input.fill(keyword);
+  await input.press('ArrowDown');
   await expect(selected).toContainText(title('当前页'));
   await target.close();
-  await expect(page.getByRole('option')).toHaveCount(2);
+  await expect(openTabs).toHaveCount(0);
+  await expect(workspaces.getByRole('option')).toHaveCount(2);
   await expect(selected).toHaveCount(0);
   await input.press('Enter');
   await expect(input).toHaveValue(keyword);
   expect((await getSnapshot(page)).tabs.some((t) => t.url === favoriteUrl || t.url === secondUrl)).toBe(false);
+  await input.press('ArrowDown');
+  await expect(selected).toContainText('Search Google');
   await input.press('ArrowDown');
   await expect(selected).toContainText(title('收藏'));
   await input.press('Enter');
@@ -180,6 +187,7 @@ test('T04 键盘跨结果组选择和打开，保留点击及中文标题搜索'
   await expect.poll(async () => (await getSnapshot(page)).tabs.some((t) => t.url === favoriteUrl)).toBe(true);
 
   await input.fill('keyboard-second');
+  await input.press('ArrowDown');
   await expect(selected).toContainText(title('第二条'));
   await input.press('Enter');
   await expect(input).toHaveValue('');
@@ -188,16 +196,54 @@ test('T04 键盘跨结果组选择和打开，保留点击及中文标题搜索'
   await input.fill('keyboard-favorite');
   await page.getByRole('option').filter({ hasText: 'T04 项目' }).click();
   await expect(input).toHaveValue('');
-  await input.fill('不存在的关键词xyz');
-  await expect(page.locator('.search-empty')).toContainText('No results');
-  await input.press('Enter');
-  await expect(input).toHaveValue('不存在的关键词xyz');
   await page.evaluate(async ({ urls, siblingId }) => {
     const tabs = await chrome.tabs.query({});
     await chrome.tabs.remove(tabs.filter((t) => t.id === siblingId || t.url && urls.includes(t.url)).map((t) => t.id!));
   }, { urls: [secondUrl, favoriteUrl], siblingId });
   await send(page, { type: 'deleteProject', projectId: project.id });
   await page.close();
+});
+
+test('T04 输入后可授权浏览历史，直接回车提交 Google 或访问网址', async () => {
+  const page = await openNewtab(ext.context, ext.extId);
+  try {
+    const input = page.getByRole('combobox');
+    await input.click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await input.fill('history authorization fixture');
+    const enableHistory = page.getByRole('option', { name: 'Enable browsing history' });
+    await expect(enableHistory).toBeVisible();
+    await input.press('ArrowDown');
+    await expect(enableHistory).toHaveAttribute('aria-selected', 'true');
+    await input.press('Escape');
+    await expect(enableHistory).toBeHidden();
+
+    const term = 'C++ & 中文';
+    const sample = await ext.context.newPage();
+    try {
+      await sample.goto(servers.url('/search-same-name?title=' + encodeURIComponent(term), 3000));
+      await page.route('https://www.google.com/search?**', (route) => route.fulfill({
+        contentType: 'text/html', body: '<title>Google search destination</title>',
+      }));
+      await input.fill(term);
+      await expect(page.getByRole('group', { name: 'Open Tabs' }).getByRole('option')).toContainText(term);
+      await input.press('Enter');
+      await expect(page).toHaveTitle('Google search destination');
+      expect(new URL(page.url()).searchParams.get('q')).toBe(term);
+      expect(sample.isClosed()).toBe(false);
+    } finally {
+      await sample.close();
+    }
+
+    await page.goBack();
+    const url = servers.url('/direct-address?title=Direct+address', 3000);
+    await input.fill(url.replace('http://', ''));
+    await input.press('Enter');
+    await expect(page).toHaveURL(url);
+    await expect(page).toHaveTitle('Direct address');
+  } finally {
+    await page.close();
+  }
 });
 
 test('T04 键盘高亮滚入可见区域', async () => {
@@ -217,8 +263,8 @@ test('T04 键盘高亮滚入可见区域', async () => {
   await page.reload();
   const input = page.getByRole('combobox');
   await input.fill('Scroll fixture');
-  await expect(page.getByRole('option')).toHaveCount(links.length);
-  for (let i = 1; i < links.length; i++) await input.press('ArrowDown');
+  await expect(page.getByRole('group', { name: 'Workspaces' }).getByRole('option')).toHaveCount(links.length);
+  for (let i = 0; i < links.length; i++) await input.press('ArrowDown');
   const selected = page.getByRole('option', { selected: true });
   await expect(selected).toContainText(links.at(-1)!.title);
   await expect.poll(() => selected.evaluate((option) => {
@@ -280,10 +326,10 @@ test('T28 从 Chrome 缓存显示真实 favicon，内部页有占位，首页无
   const savedRow = page.locator('.link-row').filter({ hasText: 'Red saved icon' });
   await expect.poll(() => cachedPixel(savedRow.locator('img'))).toEqual([230, 30, 50, 255]);
   await page.getByRole('combobox').fill('icons-red');
-  await expect.poll(() => cachedPixel(page.getByRole('option').locator('img'))).toEqual([230, 30, 50, 255]);
+  await expect.poll(() => cachedPixel(page.getByRole('option').filter({ hasText: 'Red saved icon' }).locator('img'))).toEqual([230, 30, 50, 255]);
   await expect(page.locator('.tab-row[title*="chrome://version/"]')).toHaveCount(0);
   await page.getByRole('combobox').fill('chrome://version/');
-  await expect(page.getByRole('option').locator('.page-icon-placeholder')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Open Tabs' }).getByRole('option').locator('.page-icon-placeholder')).toBeVisible();
   const sharedStyles = await page.evaluate(async () => {
     const fonts = await document.fonts.load('600 15px "DM Sans"');
     const headings = [...document.querySelectorAll('.panel-head h2')];

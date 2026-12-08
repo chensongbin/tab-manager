@@ -71,6 +71,7 @@ async function buildExtension(root, runDir, source) {
 }
 
 const samples = {
+  '/google-help': 'Google Search Help · review example',
   '/guide': 'Review guide',
   '/spec': 'Review workspace brief',
   '/later': 'Review reading list',
@@ -91,6 +92,20 @@ async function serveSamples() {
     server.listen(0, '127.0.0.1', ready);
   });
   return { server, port: server.address().port };
+}
+
+async function seedSampleHistory(context, port) {
+  const tab = await context.newPage();
+  try {
+    // Record a realistic search URL in the isolated profile without contacting Google.
+    await tab.route('https://www.google.com/**', (route) => route.fulfill({
+      contentType: 'text/html', body: '<title>Google Chrome shortcuts</title>',
+    }));
+    await tab.goto('https://www.google.com/search?q=Google+Chrome+shortcuts');
+    await tab.goto('http://127.0.0.1:' + port + '/google-help');
+  } finally {
+    await tab.close();
+  }
 }
 
 async function seedSampleTabs(page, port) {
@@ -293,7 +308,10 @@ export async function startReview({ root = process.cwd(), headless = false, empt
         new Promise((_, reject) => setTimeout(() => reject(new Error('后台未响应版本检查。')), 5000)),
       ]));
       if (workerBuild !== build.id) throw new Error('首页与后台构建编号不一致。');
-      if (sampleServer) await seedSampleTabs(page, sampleServer.port);
+      if (sampleServer) {
+        await seedSampleHistory(context, sampleServer.port);
+        await seedSampleTabs(page, sampleServer.port);
+      }
       page.on('close', () => {
         if (active === view) stopping = true;
       });

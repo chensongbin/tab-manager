@@ -1,18 +1,26 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { LinkRef, Snapshot } from '../../shared/types';
-import { addressBadge } from '../../core/urlUtils';
+import { addressBadge, normalizeHttpUrl } from '../../core/urlUtils';
+import { googleSearchUrl, historyMatchLimit, requestHistoryPermission, typedWebUrl, useSearchHistory } from '../search';
+import { useSearchFocus } from '../state';
 import { PageIcon } from './PageIcon';
 
-type SearchTarget = { tabId: number } | LinkRef;
+type TabTarget = { tabId: number } | LinkRef;
+type SearchTarget = TabTarget | { kind: 'navigate'; url: string } | { kind: 'enableHistory' };
 
 interface SearchResult {
   id: string;
   title: string;
-  url: string;
-  iconUrl: string;
+  url?: string;
+  iconUrl?: string;
   iconVersion?: number;
-  source: string;
+  source?: string;
   target: SearchTarget;
+}
+
+interface SearchGroup {
+  label: string;
+  results: SearchResult[];
 }
 
 function findResults(snapshot: Snapshot, windowLabels: Map<number, string>, faviconVersions: Map<string, number>, query: string) {
@@ -52,38 +60,76 @@ export function TabSearch({ snapshot, windowLabels, faviconVersions, onOpen }: {
   snapshot: Snapshot;
   windowLabels: Map<number, string>;
   faviconVersions: Map<string, number>;
-  onOpen: (target: SearchTarget) => Promise<boolean>;
+  onOpen: (target: TabTarget) => Promise<boolean>;
 }) {
+  const input = useSearchFocus();
   const listId = useId();
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [selection, setSelection] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState(false);
   const composing = useRef(false);
   const opening = useRef(false);
   const queryRevision = useRef(0);
-  const keyword = query.trim().toLowerCase();
-  const showResults = expanded && !!keyword;
-  const groups = useMemo(
+  const text = query.trim();
+  const keyword = text.toLowerCase();
+  const tabsAndWorkspaces = useMemo(
     () => keyword ? findResults(snapshot, windowLabels, faviconVersions, keyword) : [],
     [snapshot, windowLabels, faviconVersions, keyword],
   );
+  const { enabled, pages } = useSearchHistory(expanded, keyword);
+  const typedUrl = text ? typedWebUrl(text) : undefined;
+  const primary: SearchResult | undefined = text ? {
+    id: 'submit',
+    title: typedUrl ? `Open ${addressBadge(typedUrl)}` : `Search Google for “${text}”`,
+    target: { kind: 'navigate', url: typedUrl ?? googleSearchUrl(text) },
+  } : undefined;
+  const visibleUrls = new Set(tabsAndWorkspaces.flatMap(({ results }) =>
+    results.map(({ url }) => url && normalizeHttpUrl(url)),
+  ));
+  const historyPages = pages
+    .filter(({ url }) => !visibleUrls.has(url))
+    .slice(0, historyMatchLimit)
+    .map(({ url, title }): SearchResult => ({ id: `history-${url}`, title, url, iconUrl: url, target: { kind: 'navigate', url } }));
+  const historySetup: SearchResult[] = keyword && enabled === false ? [{
+    id: 'enable-history',
+    title: 'Enable browsing history',
+    target: { kind: 'enableHistory' },
+  }] : [];
+  const groups: SearchGroup[] = [
+    { label: '', results: primary ? [primary] : [] },
+    ...tabsAndWorkspaces,
+    { label: 'Browsing History', results: historyPages },
+    { label: '', results: historySetup },
+  ];
   const results = groups.flatMap((group) => group.results);
-  const activeIndex = selection === 'first' ? (results.length ? 0 : -1) : results.findIndex((result) => result.id === selection);
+  const activeIndex = results.findIndex((result) => result.id === (selection ?? primary?.id));
   const active = results[activeIndex];
-  const activeId = active?.id;
-  // Resolve a new query to a stable ID and clear it if that result disappears.
-  if (selection !== (activeId ?? null)) setSelection(activeId ?? null);
+  const showResults = expanded && Boolean(keyword);
 
   useEffect(() => {
-    if (showResults && activeId) document.getElementById(`${listId}-${activeId}`)?.scrollIntoView({ block: 'nearest' });
-  }, [showResults, listId, activeId]);
+    if (showResults && activeIndex >= 0) document.getElementById(`${listId}-option-${activeIndex}`)?.scrollIntoView({ block: 'nearest' });
+  }, [showResults, listId, activeIndex, active?.id]);
 
   async function activate(target: SearchTarget) {
     if (opening.current) return;
     opening.current = true;
     const revision = queryRevision.current;
     try {
-      if (await onOpen(target) && queryRevision.current === revision) {
+      if ('kind' in target && target.kind === 'enableHistory') {
+        setHistoryError(false);
+        const granted = await requestHistoryPermission().catch(() => {
+          setHistoryError(true);
+          return false;
+        });
+        if (granted) setSelection(null);
+        if (document.visibilityState === 'visible' && queryRevision.current === revision) {
+          input.current?.focus();
+          setExpanded(true);
+        }
+      } else if ('kind' in target && target.kind === 'navigate') {
+        window.location.assign(target.url);
+      } else if (await onOpen(target) && queryRevision.current === revision) {
         setQuery('');
         setExpanded(false);
         setSelection(null);
@@ -103,69 +149,86 @@ export function TabSearch({ snapshot, windowLabels, faviconVersions, onOpen }: {
     } else if (event.key === 'Enter' && showResults && active) {
       event.preventDefault();
       if (!event.repeat) void activate(active.target);
-    } else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && keyword && results.length) {
+    } else if (keyword && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault();
+      setExpanded(true);
+      if (!showResults && active) return;
       const step = event.key === 'ArrowDown' ? 1 : -1;
       const next = activeIndex < 0
         ? (step === 1 ? 0 : results.length - 1)
-        : showResults ? Math.max(0, Math.min(results.length - 1, activeIndex + step)) : activeIndex;
+        : Math.max(0, Math.min(results.length - 1, activeIndex + step));
       setSelection(results[next].id);
-      setExpanded(true);
     }
+  }
+
+  function renderResult(result: SearchResult, index: number) {
+    return (
+      <div
+        key={result.id}
+        id={`${listId}-option-${index}`}
+        role="option"
+        data-review-anchor={__REVIEW_BUILD_ID__ ? 'search.result' : undefined}
+        aria-selected={result === active}
+        className="search-hit"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => void activate(result.target)}
+      >
+        <PageIcon url={result.iconUrl ?? ''} version={result.iconVersion} />
+        <span className="title">{result.title}</span>
+        {result.url && <span className="addr">{addressBadge(result.url)}</span>}
+        {result.source && <span className="where">{result.source}</span>}
+      </div>
+    );
   }
 
   return (
     <div className="search-wrap">
       <input
+        ref={input}
         data-review-anchor={__REVIEW_BUILD_ID__ ? 'search.input' : undefined}
         type="text"
         role="combobox"
-        aria-label="Search tabs and saved links"
+        aria-label="Search tabs, history, and the web"
         aria-autocomplete="list"
         aria-expanded={showResults}
         aria-controls={showResults ? listId : undefined}
-        aria-activedescendant={showResults && activeId ? `${listId}-${activeId}` : undefined}
-        placeholder="Search open tabs and workspaces…"
+        aria-activedescendant={showResults && active ? `${listId}-option-${activeIndex}` : undefined}
+        placeholder="Search tabs, history, or Google…"
+        autoComplete="off"
+        spellCheck={false}
         value={query}
         onChange={(event) => {
           const value = event.target.value;
           queryRevision.current++;
-          if (value.trim().toLowerCase() !== keyword) setSelection('first');
+          setSelection(null);
+          setHistoryError(false);
           setQuery(value);
-          setExpanded(true);
+          setExpanded(Boolean(value.trim()));
         }}
+        onClick={() => setExpanded(Boolean(keyword))}
         onKeyDown={onKeyDown}
-        onBlur={() => setExpanded(false)}
+        onBlur={() => {
+          setExpanded(false);
+          setSelection(null);
+        }}
         onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={() => { composing.current = false; }}
       />
       {showResults && (
         <div className="search-results">
-          <div id={listId} role="listbox" aria-label="Matching tabs and saved links" data-review-anchor={__REVIEW_BUILD_ID__ ? 'search.results' : undefined}>
-            {groups.map(({ label, results: matches }) => (
-              <div key={label} role="group" aria-label={label}>
-                <div className="search-section" aria-hidden="true">{label}</div>
-                {matches.map((result) => (
-                  <div
-                    key={result.id}
-                    id={`${listId}-${result.id}`}
-                    role="option"
-                    data-review-anchor={__REVIEW_BUILD_ID__ ? 'search.result' : undefined}
-                    aria-selected={result.id === activeId}
-                    className="search-hit"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => void activate(result.target)}
-                  >
-                    <PageIcon url={result.iconUrl} version={result.iconVersion} />
-                    <span className="title">{result.title}</span>
-                    <span className="addr">{addressBadge(result.url)}</span>
-                    <span className="where">{result.source}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
+          <div id={listId} role="listbox" aria-label="Search results" data-review-anchor={__REVIEW_BUILD_ID__ ? 'search.results' : undefined}>
+            {groups.filter(({ results }) => results.length > 0).map(({ label, results: group }) => {
+              const firstIndex = results.indexOf(group[0]);
+              const options = group.map((result, index) => renderResult(result, firstIndex + index));
+              return label ? (
+                <div key={label} role="group" aria-label={label}>
+                  <div className="search-section" aria-hidden="true">{label}</div>
+                  {options}
+                </div>
+              ) : options;
+            })}
           </div>
-          {results.length === 0 && <div className="search-empty" role="status">No results for “{query}”.</div>}
+          {historyError && <div className="search-empty" role="status">Could not enable browsing history. Try again.</div>}
         </div>
       )}
     </div>

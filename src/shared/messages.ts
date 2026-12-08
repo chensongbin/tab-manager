@@ -57,3 +57,7 @@ export type Response =
 export function sendRequest(req: Request): Promise<Response> {
   return chrome.runtime.sendMessage(req) as Promise<Response>;
 }
+
+export function searchFocusKey(tabId: number): string {
+  return `searchFocus:${tabId}`;
+}

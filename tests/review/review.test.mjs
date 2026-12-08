@@ -19,6 +19,12 @@ test('reviews real extension controls, preserves pending feedback across a rebui
     for (const input of ['src', 'public', 'newtab.html', 'vite.config.ts', 'tsconfig.json', 'package.json', 'package-lock.json']) {
       await cp(join(source, input), join(root, input), { recursive: true });
     }
+    const manifestPath = join(root, 'public/manifest.json');
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    // This isolated test profile exercises Chrome History after consent.
+    manifest.permissions.push('history');
+    delete manifest.optional_permissions;
+    await writeFile(manifestPath, JSON.stringify(manifest));
     await mkdir(join(root, 'docs/changes'), { recursive: true });
     await symlink(join(source, 'node_modules'), join(root, 'node_modules'), 'junction');
     session = await startReview({ root, headless: true, chromeBinary });
@@ -28,12 +34,38 @@ test('reviews real extension controls, preserves pending feedback across a rebui
     await expect(controls.getByRole('status')).toContainText('已同步');
     const originalBuild = await first.locator('html').getAttribute('data-review-build');
     const search = first.getByRole('combobox');
+    await first.evaluate(async () => {
+      await chrome.history.addUrl({ url: 'https://www.bilfixture.test/' });
+      for (let index = 0; index < 14; index++) {
+        await chrome.history.addUrl({ url: 'https://example.test/later-fixture-binary-' + index });
+      }
+    });
+    await search.click();
+    await search.press('ArrowDown');
+    await expect(first.getByRole('listbox')).toHaveCount(0);
+    await search.fill('   ');
+    await expect(first.getByRole('listbox')).toHaveCount(0);
+    await search.fill('google');
+    const history = first.getByRole('group', { name: 'Browsing History' });
+    await expect(history.getByRole('option').filter({ hasText: 'Google Chrome shortcuts' }))
+      .toContainText('google.com/search?q=Google+Chrome+shortcuts');
+    await expect(history.getByRole('option').filter({ hasText: 'Google Search Help' })).toBeVisible();
+    await expect(first.getByRole('listbox').getByRole('group')).toHaveCount(1);
+    await search.fill('bi');
+    await expect(history.getByRole('option').first()).toContainText('bilfixture.test');
+    await search.fill('bil');
+    await expect(history.getByRole('option')).toContainText('bilfixture.test');
+    await search.fill('later-fixture');
+    await expect(history.getByRole('option')).toHaveCount(12);
+    await search.clear();
+    await expect(first.getByRole('listbox')).toHaveCount(0);
     await search.fill('Review guide');
     const results = first.getByRole('listbox');
-    await expect(results.getByRole('option')).toHaveCount(3);
+    const workspaceResults = results.getByRole('group', { name: 'Workspaces' });
+    await expect(workspaceResults.getByRole('option')).toHaveCount(1);
     await controls.getByRole('button', { name: '批注模式' }).click();
     await expect(search).toHaveAttribute('aria-expanded', 'true');
-    await results.getByRole('option').first().click();
+    await workspaceResults.getByRole('option').first().click();
     await controls.getByRole('textbox', { name: '批注内容' }).fill('搜索结果应跨分组连续选择。');
     await controls.getByRole('button', { name: '添加批注' }).click();
 

@@ -1,7 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sendRequest } from '../shared/messages';
+import { searchFocusKey, sendRequest } from '../shared/messages';
 import type { Request, Response, ResponsePayload } from '../shared/messages';
 import type { Snapshot } from '../shared/types';
+
+export function useSearchFocus() {
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    let key: string | undefined;
+    let consuming = false;
+
+    function focusSearch() {
+      if (!active || !key || !input.current || consuming) return;
+      consuming = true;
+      input.current.focus({ preventScroll: true });
+      input.current.select();
+      void chrome.storage.session.remove(key).catch(console.error).finally(() => {
+        consuming = false;
+      });
+    }
+
+    const onStorageChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'session' && key && changes[key]?.newValue === true) focusSearch();
+    };
+    chrome.storage.onChanged.addListener(onStorageChanged);
+    void chrome.tabs.getCurrent().then(async (tab) => {
+      if (!active || tab?.id === undefined) return;
+      key = searchFocusKey(tab.id);
+      if ((await chrome.storage.session.get(key))[key] === true) focusSearch();
+    }).catch(console.error);
+
+    return () => {
+      active = false;
+      chrome.storage.onChanged.removeListener(onStorageChanged);
+    };
+  }, []);
+
+  return input;
+}
 
 export function useSnapshot(): { snapshot: Snapshot | null; refresh: () => Promise<void>; pageWindowId: number | null } {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
