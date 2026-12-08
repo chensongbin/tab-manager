@@ -4,6 +4,7 @@
 import { TabManagerCore, describeError } from '../core/core';
 import { attachEvents } from '../core/events';
 import { RealChromeAdapter } from './realAdapter';
+import { searchFocusKey } from '../shared/messages';
 import type { Request, Response, ResponsePayload } from '../shared/messages';
 
 const adapter = new RealChromeAdapter();
@@ -18,7 +19,13 @@ const core = new TabManagerCore(adapter, { broadcast });
 attachEvents(adapter, core);
 
 chrome.action.onClicked.addListener((tab) => {
-  if (!tab.incognito) void core.focusHome(tab.windowId).catch(console.error);
+  if (tab.incognito) return;
+  void core.focusHome(tab.windowId).then((tabId) => {
+    if (tabId !== undefined) return chrome.storage.session.set({ [searchFocusKey(tabId)]: true });
+  }).catch(console.error);
+});
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void chrome.storage.session.remove(searchFocusKey(tabId)).catch(console.error);
 });
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'back-to-tab-manager' && !tab?.incognito) {

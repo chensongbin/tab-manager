@@ -9,6 +9,7 @@ Find the tab you need, clear the copies you forgot about, and pick up a project 
 ### Find a tab without hunting through windows
 
 Type part of a title or URL to search open tabs across Chrome windows and links you’ve saved to Workspaces. Use the arrow keys and Enter to jump to the page.
+Press Enter directly to search Google or open a typed web address. Enable browsing history from the search dropdown to find visited pages by title or address.
 
 ![Typing a query shows both open tabs and saved Workspace links. Pressing Enter switches to the selected open tab.](docs/demo/search-tabs.gif)
 
@@ -45,6 +46,7 @@ Saved workspaces live in `chrome.storage.local`. Open workspace state and unfini
 | `tabGroups` | Identify Chrome tab groups when organizing tabs and protecting grouped tabs from duplicate cleanup. |
 | `storage` | Save workspace lists and track operations in the current browser session. |
 | `favicon` | Display icons from Chrome's local favicon cache. |
+| `history` (optional) | Query Chrome history locally for visited pages. |
 
 ## Build from source
 

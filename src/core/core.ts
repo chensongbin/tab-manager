@@ -574,7 +574,7 @@ export class TabManagerCore {
     });
   }
 
-  focusHome(fromWindowId?: number): Promise<void> {
+  focusHome(fromWindowId?: number): Promise<number | undefined> {
     return this.exclusive(async () => {
       const [session, tabs, windows] = await Promise.all([
         loadSession(this.adapter), this.listNormalTabs(), this.adapter.getWindows(),
@@ -587,7 +587,7 @@ export class TabManagerCore {
       const home = remembered ?? otherHome ?? homes[0];
       if (home) {
         await this.adapter.focusTab(home.id);
-        return;
+        return home.id;
       }
       const normals = windows.filter((window) => window.type === 'normal' && !window.incognito);
       const host = normals.find((window) => window.id === source && !standalone.has(window.id)) ??
@@ -596,9 +596,13 @@ export class TabManagerCore {
       if (host) {
         const { tabId } = await this.adapter.createTab({ windowId: host.id, url });
         await this.adapter.focusTab(tabId);
-      } else {
-        await this.adapter.focusWindow(await this.adapter.createWindow(url));
+        return tabId;
       }
+      const windowId = await this.adapter.createWindow(url);
+      await this.adapter.focusWindow(windowId);
+      return (await this.listNormalTabs()).find((tab) =>
+        tab.windowId === windowId && this.isNewTabPage(tab.pendingUrl || tab.url),
+      )?.id;
     });
   }
 

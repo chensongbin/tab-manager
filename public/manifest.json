@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Organize open tabs and reopen saved workspaces from your new tab page.",
   "permissions": ["tabs", "tabGroups", "storage", "favicon"],
+  "optional_permissions": ["history"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
